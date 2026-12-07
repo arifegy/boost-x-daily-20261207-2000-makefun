@@ -23,9 +23,10 @@ function fail(reason: string): never {
   process.exit(1);
 }
 
-// A post entry is only believable if it is an https URL on x.com (or the
-// older twitter.com host) pointing at a numeric status id.
-const POST_URL = /^https:\/\/(x\.com|twitter\.com)\/[^/]+\/status\/\d+$/;
+// A post entry is only believable if it is the canonical URL of one of
+// our own posts: https://x.com/Arifegy2/status/<numeric id>. The capture
+// group carries the status id so duplicates can be rejected below.
+const POST_URL = /^https:\/\/x\.com\/Arifegy2\/status\/(\d+)$/;
 
 function readJson(path: string, label: string): unknown {
   let raw: string;
@@ -52,10 +53,17 @@ function loadPosts(botDir: string): string[] {
   if (posts.length > 4) {
     fail(`POSTS.json lists ${posts.length} posts; at most 4 are allowed`);
   }
+  const seenIds = new Set<string>();
   for (const entry of posts) {
-    if (typeof entry !== "string" || !POST_URL.test(entry)) {
-      fail(`not an X post URL: ${String(entry)}`);
+    const match = typeof entry === "string" ? POST_URL.exec(entry) : null;
+    if (match === null) {
+      fail(`not a canonical Arifegy2 post URL: ${String(entry)}`);
     }
+    const id = match[1];
+    if (seenIds.has(id)) {
+      fail(`duplicate post id in POSTS.json: ${id}`);
+    }
+    seenIds.add(id);
   }
   return posts as string[];
 }
