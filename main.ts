@@ -28,6 +28,11 @@ function fail(reason: string): never {
 // group carries the status id so duplicates can be rejected below.
 const POST_URL = /^https:\/\/x\.com\/Arifegy2\/status\/(\d+)$/;
 
+// This edition's pool starts at the floor post below, so every post of
+// ours that quotes or replies into the pool carries an id at or above
+// it. Status ids exceed Number.MAX_SAFE_INTEGER, hence the BigInt.
+const POOL_FLOOR = 2129538928789303646n;
+
 function readJson(path: string, label: string): unknown {
   let raw: string;
   try {
@@ -64,6 +69,9 @@ function loadPosts(botDir: string): string[] {
       fail(`duplicate post id in POSTS.json: ${id}`);
     }
     seenIds.add(id);
+    if (BigInt(id) < POOL_FLOOR) {
+      fail(`post id ${id} is below the pool floor ${POOL_FLOOR}`);
+    }
   }
   return posts as string[];
 }
